@@ -566,6 +566,32 @@ one-frame RetroArch menu run with null video/audio and
 config saving disabled confirmed both panels were automatically configured.
 Actual in-game use of the single-button shortcuts still needs a physical check.
 
+## DraStic exit and the separate SDL controller mapping
+
+DraStic does not inherit RetroArch's Home-only exit binding. Its EmuELEC
+launcher starts `gptokeyb`, which uses Home + Plus on the same controller.
+The Intec panel has no stick-click buttons or right stick, so DraStic menu
+instructions requiring those controls do not apply. Keyboard M remains mapped
+to DraStic's menu; its direct controller Quit binding was unset.
+
+During a running Pokemon Diamond game, the matching entry in
+`/storage/.config/SDL-GameControllerDB/gamecontrollerdb.txt` still contained
+the earlier incorrect Configure Input result, despite the repaired ES and
+RetroArch profiles: `guide:b1`, `back:a0`, and several incorrect face/direction
+bindings. Replaced only GUID `030056fb7e0500000920000011010000` with:
+
+```text
+030056fb7e0500000920000011010000,Nintendo Switch Pro Controller,a:b1,b:b0,x:b2,y:b3,back:b9,start:b10,guide:b11,leftshoulder:b5,rightshoulder:b6,lefttrigger:b7,righttrigger:b8,leftx:a0,lefty:a1,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0,platform:Linux,
+```
+
+The original database is backed up alongside it as
+`gamecontrollerdb.txt.before-intec-drastic-20260906-210233`. SDL on the box
+verified both panels resolve Select, Home, and Start to buttons 9, 11, and 10.
+Reloaded only `gptokeyb 1 drastic -killsignal 15`, preserving the running game.
+The repaired entry persists for subsequent launches; physical confirmation of
+Home + Plus is pending. DraStic's own controls and RetroArch's bindings were
+not changed.
+
 ## Game loading splashes
 
 The custom artwork and controls guide is saved as
