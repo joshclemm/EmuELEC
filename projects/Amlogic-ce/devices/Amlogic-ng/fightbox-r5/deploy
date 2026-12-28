@@ -2,16 +2,43 @@
 # Stage only the reviewed files. Use a private SSH socket for password-based cabinets.
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ $# -lt 1 || $# -gt 2 || $1 == -* || ( $# == 2 && $2 != --apply ) ]]; then
-  echo "Usage: $0 root@cabinet [--apply]" >&2
+usage() {
+  echo "Usage: $0 root@cabinet [--apply] [--hd]" >&2
   exit 2
-fi
+}
+[[ $# -ge 1 && $1 != -* ]] || usage
 host=$1
 shift
+files=(
+  install.py profiles.py mame.py hd_ports.py
+  r5/{arduino.cfg,menu-wheel.py,r5-menu.service,r5.xml,offroad.cfg,offroad.opt,offroad.rmp}
+  racing/{r5-racing.service,racing.py,fbneo.opt}
+  hd/art.sha256 hd/entries/{gamelist.xml,offroad-hd.sh,offroadt-hd.sh}
+)
+for arg in "$@"; do
+  case "$arg" in
+    --apply) ;;
+    --hd)
+      [[ -x hd/package/offroad-hd ]] || { echo "Run ./hd/build first." >&2; exit 1; }
+      files+=(hd/package/{offroad-hd,libtcc.so,binary.sha256,art.sha256}
+              hd/package/{THIRD_PARTY_NOTICES.md,TinyCC-LGPL.txt,TinyCC-README.md,minizip-notice.txt})
+      while read -r digest file; do
+        files+=("hd/package/$file")
+      done <hd/art.sha256
+      ;;
+    *) usage ;;
+  esac
+done
+for file in "${files[@]}"; do
+  [[ -f $file && ! -L $file ]] || { echo "Missing file or symlink: $file" >&2; exit 1; }
+done
 work=$(mktemp -d /tmp/r5-ssh.XXXXXXXX)
 socket=${R5_SSH_SOCKET:-$work/socket}
 remote=''
 ssh_cmd=(ssh -o StrictHostKeyChecking=yes -S "$socket")
+if [[ -n ${R5_HOST_KEY_ALIAS:-} ]]; then
+  ssh_cmd+=(-o "HostKeyAlias=$R5_HOST_KEY_ALIAS")
+fi
 cleanup() {
   if [[ $remote =~ ^/tmp/r5-deploy\.[a-zA-Z0-9]{8}$ ]]; then
     "${ssh_cmd[@]}" "$host" "rm -rf -- '$remote'" || true
@@ -29,6 +56,6 @@ else
 fi
 remote=$("${ssh_cmd[@]}" "$host" 'mktemp -d /tmp/r5-deploy.XXXXXXXX')
 [[ $remote =~ ^/tmp/r5-deploy\.[a-zA-Z0-9]{8}$ ]] || exit 1
-COPYFILE_DISABLE=1 tar -cf - racing/{r5-racing.service,racing.py,fbneo.opt} install.py profiles.py mame.py r5/{arduino.cfg,menu-wheel.py,r5-menu.service,r5.xml,offroad.cfg,offroad.opt,offroad.rmp} |
+COPYFILE_DISABLE=1 tar -cf - "${files[@]}" |
   "${ssh_cmd[@]}" "$host" "cd '$remote' && tar -xf -"
 "${ssh_cmd[@]}" "$host" "cd '$remote' && python3 -B install.py $*"

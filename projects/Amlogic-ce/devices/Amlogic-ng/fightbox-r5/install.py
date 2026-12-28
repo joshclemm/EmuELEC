@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from profiles import FB, SERVICES, profiles
+from hd_ports import SOURCE, add_ports
 
 STORAGE = Path("/storage")
 FRONTEND = "emustation.service"
@@ -22,6 +23,10 @@ def status(test, name):
     return subprocess.call(["systemctl", test, "--quiet", name]) == 0
 
 
+def executable(path):
+    return path.suffix == ".sh" or path.name == "offroad-hd"
+
+
 def different(path, content):
     if path.is_symlink():
         raise ValueError(f"Will not replace symlink {path}")
@@ -30,7 +35,7 @@ def different(path, content):
     if isinstance(content, Path):
         if content.suffix in (".py", ".service"):
             return path.read_bytes().rstrip(b"\n") != content.read_bytes().rstrip(b"\n")
-        if content.suffix == ".sh" and not os.access(path, os.X_OK):
+        if executable(path) and not os.access(path, os.X_OK):
             return True
         return not filecmp.cmp(path, content, shallow=False)
     if path.suffix == ".rmp":
@@ -56,7 +61,10 @@ def replace(path, source):
             f.flush()
             os.fsync(f.fileno())
         mode = path.stat().st_mode & 0o777 if path.exists() else 0o644
-        os.chmod(tmp, 0o755 if path.suffix == ".sh" else mode)
+        # EmuELEC's FAT ROM volume already sets the mode through mount masks.
+        desired = 0o755 if executable(path) else mode
+        if os.stat(tmp).st_mode & 0o777 != desired:
+            os.chmod(tmp, desired)
         os.replace(tmp, path)
     finally:
         Path(tmp).unlink(missing_ok=True)
@@ -103,17 +111,25 @@ def ensure_idle():
             continue
 
 
+def plan(storage, package=None):
+    files = {}
+    ports = add_ports(storage, files, package)
+    files.update(profiles(storage, ports))
+    return changes(storage, files)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--hd", action="store_true")
     args = parser.parse_args()
+    package = SOURCE / "package" if args.hd else None
     if not (STORAGE / "roms/arcade").is_dir() or not Path("/dev/uinput").exists():
         raise SystemExit("Expected an EmuELEC cabinet with mounted ROMs and uinput.")
     import evdev  # Verify the helper dependency before writing anything.
 
     ensure_idle()
-    files = profiles(STORAGE)
-    pending = changes(STORAGE, files)
+    pending = plan(STORAGE, package)
     for name in pending:
         print(f"Update {name}")
     services = [unit for unit in SERVICES if not (
@@ -127,7 +143,7 @@ def main():
         if active:
             systemctl("stop", FRONTEND)
         # The frontend writes XML when it exits. Merge again with the final version.
-        pending = changes(STORAGE, profiles(STORAGE))
+        pending = plan(STORAGE, package)
         if pending:
             write_changes(STORAGE, pending)
         systemctl("daemon-reload")

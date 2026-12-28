@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<gameList>
+  <game>
+    <path>./offroad-hd.sh</path>
+    <name>Super Off Road HD</name>
+    <desc>Race Fandango and seven more original tracks with HD scenery and 3D trucks. Turn the spinner to steer. A or the right pedal gives you gas. B or the left pedal fires nitro. Select adds a credit. Start confirms. X pauses, Y toggles HD, and Start + Select exits.</desc>
+    <image>./images/offroad-hd.png</image>
+    <thumbnail>./images/offroad-hd.png</thumbnail>
+    <genre>Racing</genre>
+    <players>1</players>
+    <favorite>true</favorite>
+  </game>
+  <game>
+    <path>./offroadt-hd.sh</path>
+    <name>Super Off Road Track-Pak HD</name>
+    <desc>Choose a truck or buggy and take on eight Track-Pak courses, starting with Redoubt-about. Steer with the spinner. A or the right pedal gives you gas. B or the left pedal fires nitro. Select adds a credit. Start confirms. X pauses, Y toggles HD, and Start + Select exits.</desc>
+    <image>./images/offroadt-hd.png</image>
+    <thumbnail>./images/offroadt-hd.png</thumbnail>
+    <genre>Racing</genre>
+    <players>1</players>
+    <favorite>true</favorite>
+  </game>
+</gameList>

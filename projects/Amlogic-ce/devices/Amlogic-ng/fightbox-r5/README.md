@@ -16,7 +16,8 @@ volume, start EmulationStation once and return to its menu. From this directory 
 ```
 
 SSH handles authentication. To reuse a connected master, set `R5_SSH_SOCKET`
-to its socket path. The script stages selected files under /tmp and cleans them
+to its socket path. If the cabinet changed addresses, set `R5_HOST_KEY_ALIAS`
+to its previously verified known_hosts name. The script stages selected files under /tmp and cleans them
 up on exit. It leaves absent games out. If a dial game has no input file yet,
 RetroArch opens a temporary copy with null video and audio to obtain the matching
 driver defaults. This also happens during preview. Game ZIPs and saves stay on
@@ -64,3 +65,40 @@ The collection uses the existing game visibility settings. If your library marks
 arcade games as hidden, enable Show Hidden Files in EmulationStation. To remove
 digital steering, disable `r5-racing.service` alongside the menu helper during
 recovery. Restore only the relevant settings if shared files have changed.
+
+## Restore both HD editions
+
+The full restore uses the two existing arcade ZIPs at
+`/storage/roms/arcade/offroad.zip` and `/storage/roms/arcade/offroadt.zip`.
+The build needs Docker with Linux ARM64 support, an existing checkout of
+[offroad-recomp](https://github.com/deten/offroad-recomp) that contains commit
+`69dc96e1ccffd7f3f93575c297fa178ee150de64`, and the local Offroad HD 1.1 pack.
+The checkout can stay on its current branch. The build reads the pinned tree
+with `git archive`. It looks in the installed Mac app under
+`~/Applications/Offroad HD.app/Contents/Resources/Super Off Road HD` by default.
+Pass a different pack directory containing `scenes` and `trucks` as the
+second argument to `hd/build`.
+
+```sh
+./hd/build /path/to/offroad-recomp
+./hd/test /path/to/arcade      # optional, both ZIPs mounted read-only
+./deploy root@cabinet --hd     # preview the complete restore
+./deploy root@cabinet --hd --apply
+```
+
+Once built, the last command alone restores the controls, collection, HD player,
+artwork and launchers. Leave room for the approximately 414 MiB package in
+both the cabinet's temporary filesystem and the ROM volume. The SSH transfer
+uses an explicit list of files. The installer verifies all 60 assets and both
+executables, generates missing preview images using a memory-backed race, and
+merges both entries into Ports, Favorites and Top Down Racing. A normal deploy
+without `--hd` reuses the installed HD player if present or just installs the
+controller and racing profiles. The build output stays in ignored `hd/package/`.
+Keep a separate copy of your original artwork, ROMs and scores.
+
+The player uses SDL2, Mali GLES2, ALSA and direct nonexclusive input from the
+spinner, R5 buttons and pedals. Each edition has one local player. X pauses,
+Y switches graphics and Start + Select saves records and exits. Titles and some
+sprites keep their original appearance. Score folders under
+`/storage/roms/ports/offroad-hd/saves/` are separate from MAME and each other.
+Launch diagnostics go to `/tmp/offroad-hd.log` or `/tmp/offroadt-hd.log`.

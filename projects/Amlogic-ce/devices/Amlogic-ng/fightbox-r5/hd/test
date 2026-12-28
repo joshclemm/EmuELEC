@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+if [[ $# -ne 1 ]]; then
+  echo "Usage: $0 /directory/containing/both/ZIPs" >&2
+  exit 2
+fi
+roms=$(cd "$1" && pwd)
+cd "$(dirname "$0")"
+for g in offroad offroadt; do test -f "$roms/$g.zip"; done
+docker run --rm --network none --platform linux/arm64 \
+  -v "$PWD/package:/work/package:ro" -v "$PWD/entries:/work/entries:ro" \
+  -v "$PWD/testcontrols.py:/work/testcontrols.py:ro" -w /work \
+  -v "$roms/offroad.zip:/work/offroad.zip:ro" \
+  -v "$roms/offroadt.zip:/work/offroadt.zip:ro" \
+  "${R5_BUILD_IMAGE:-offroad-cabinet:local}" bash -ec '
+    for g in offroad offroadt; do
+      package/offroad-hd "$g" . --check "/tmp/$g.png"
+    done
+    python3 -B testcontrols.py
+  '

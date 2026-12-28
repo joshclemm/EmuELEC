@@ -64,7 +64,7 @@ def dial(storage, game):
                             sprint_gears=game == "sprint1")
 
 
-def profiles(storage):
+def profiles(storage, ports=()):
     inputs = ES / "es_input.cfg"
     files = {
         inputs: controller(storage / inputs),
@@ -89,8 +89,8 @@ def profiles(storage):
     files[FB / "digital-racing.txt"] = "".join(g + "\n" for g in digital).encode()
     if FINALBURN.intersection(games):
         files[CORE_CONFIG] = select_cores(storage / CORE_CONFIG, games)
-    if games:
-        entries = [f"/storage/{ARCADE}/{g}.zip" for g in games]
+    if games or ports:
+        entries = [f"/storage/{ARCADE}/{g}.zip" for g in games] + list(ports)
         files.update(collection(storage, entries))
     return files
 

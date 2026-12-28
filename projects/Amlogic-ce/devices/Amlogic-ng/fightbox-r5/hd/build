@@ -1,0 +1,38 @@
+#!/bin/bash
+# Build the frontend from the owner's existing offroad-recomp checkout and HD art.
+set -euo pipefail
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+  echo "Usage: $0 /path/to/offroad-recomp [path-to-HD-pack]" >&2
+  exit 2
+fi
+repo=$(cd "$1" && pwd)
+art=$(cd "${2:-$HOME/Applications/Offroad HD.app/Contents/Resources/Super Off Road HD}" && pwd)
+cd "$(dirname "$0")"
+rev=69dc96e1ccffd7f3f93575c297fa178ee150de64
+work=$(mktemp -d /tmp/r5-build.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+mkdir "$work/upstream" "$work/package"
+git -C "$repo" archive "$rev" src third_party/tinycc THIRD_PARTY_NOTICES.md |
+  tar -xf - -C "$work/upstream"
+cp -R port "$work/port"
+cp art.sha256 "$work/package/"
+while read -r digest file; do
+  mkdir -p "$work/package/$(dirname "$file")"
+  cp "$art/${file#art/}" "$work/package/$file"
+done <art.sha256
+
+image=${R5_BUILD_IMAGE:-offroad-cabinet:local}
+if [[ -z ${R5_BUILD_IMAGE:-} ]]; then
+  docker build --platform linux/arm64 -t "$image" - < Dockerfile
+fi
+docker run --rm --platform linux/arm64 --network none -v "$work:/work" -w /work "$image" \
+  bash -ec '
+    (cd package && sha256sum --quiet -c art.sha256)
+    bash port/prepare.sh
+    make -s -j4 -f port/Makefile
+    cd package
+    sha256sum offroad-hd libtcc.so >binary.sha256
+  '
+mkdir -p package
+cp -R "$work/package/." package/
+echo "Built $(pwd)/package"
