@@ -1,0 +1,14 @@
+[Unit]
+Description=FightBox R5 steering for joystick racing games
+After=systemd-udev-trigger.service r5-menu.service
+
+[Service]
+ExecStart=/usr/bin/python3 -B /storage/.config/fightbox-r5/racing.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

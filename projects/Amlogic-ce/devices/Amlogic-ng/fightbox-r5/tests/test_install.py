@@ -26,6 +26,7 @@ class CabinetTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.storage = Path(tmp.name)
         (self.storage / ES).mkdir(parents=True)
+        (self.storage / ES / "es_settings.cfg").write_text("<config/>")
         self.inputs = self.storage / ES / "es_input.cfg"
         self.inputs.write_text('<inputList><inputConfig deviceGUID="other"/></inputList>')
 

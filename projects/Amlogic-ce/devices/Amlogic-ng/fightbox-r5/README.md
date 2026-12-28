@@ -41,3 +41,26 @@ hold Select while turning to scroll the menu.
 
 Run `python3 -m unittest discover -s tests` here to exercise the installer in
 temporary directories.
+
+## Top Down Racing
+
+The installer adds the locally available games in `profiles.GAMES` to a custom
+EmulationStation collection. Existing entries stay in place. RetroArch profiles
+are per core and ROM basename, so the same game gets the same controls when
+opened through Arcade or Favorites.
+
+- The 11 dial games use their own MAME settings. Super Sprint and Championship
+  Sprint use A or the right pedal for gas. Release to coast. B or the left
+  pedal doubles as Start. Sprint 1 uses B, X, Y and the left pedal for gears
+  1 through 4. Dirt Fox uses 12% sensitivity and the others use 7%.
+- For 19 joystick games, `r5-racing.service` converts spinner movement to
+  short left/right presses while that game is running. Hold X/Y for a steady
+  turn. B or the left pedal usually sends the secondary action.
+- Rough Racer, Drift Out, Mille Miglia 2, Thrash Rally, Neo Drift Out and
+  Over Top select FinalBurn Neo. The others use the cabinet's default
+  MAME 2003-Plus. The game ZIPs and any required BIOS must already be installed.
+
+The collection uses the existing game visibility settings. If your library marks
+arcade games as hidden, enable Show Hidden Files in EmulationStation. To remove
+digital steering, disable `r5-racing.service` alongside the menu helper during
+recovery. Restore only the relevant settings if shared files have changed.

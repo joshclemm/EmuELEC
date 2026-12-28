@@ -28,7 +28,7 @@ def ports(data):
     return tables
 
 
-def calibrated(data, sensitivity=7):
+def calibrated(data, sensitivity=7, *, sprint_gears=False):
     defaults, active = ports(data)
     result = bytearray(data)
     # IPT_DIAL = 28. Bits 16..18 identify the player on the dial record.
@@ -46,6 +46,15 @@ def calibrated(data, sensitivity=7):
     rate = ((original >> 8) & 255) * ((original >> 16) & 255)
     result[offset + 2] = sensitivity
     result[offset + 1] = min(255, round(rate / sensitivity))
+    if sprint_gears:
+        # Sprint 1 originally has explicit keyboard-only sequences for gears
+        # 1..4. Use the default RetroPad binding for each of those buttons.
+        gears = [(kind, at, size) for kind, at, size in active
+                 if 16 <= (kind & 0x700ff) <= 19]
+        if len(gears) != 4 or any(size != 1 for _, _, size in gears):
+            raise ValueError("Unexpected Sprint 1 gear bindings")
+        for _, at, _ in gears:
+            struct.pack_into(">I", result, at + 10, 0x10008002)
     return bytes(result)
 
 

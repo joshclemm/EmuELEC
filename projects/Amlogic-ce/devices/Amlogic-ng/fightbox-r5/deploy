@@ -29,6 +29,6 @@ else
 fi
 remote=$("${ssh_cmd[@]}" "$host" 'mktemp -d /tmp/r5-deploy.XXXXXXXX')
 [[ $remote =~ ^/tmp/r5-deploy\.[a-zA-Z0-9]{8}$ ]] || exit 1
-COPYFILE_DISABLE=1 tar -cf - install.py profiles.py mame.py r5/{arduino.cfg,menu-wheel.py,r5-menu.service,r5.xml,offroad.cfg,offroad.opt,offroad.rmp} |
+COPYFILE_DISABLE=1 tar -cf - racing/{r5-racing.service,racing.py,fbneo.opt} install.py profiles.py mame.py r5/{arduino.cfg,menu-wheel.py,r5-menu.service,r5.xml,offroad.cfg,offroad.opt,offroad.rmp} |
   "${ssh_cmd[@]}" "$host" "cd '$remote' && tar -xf -"
 "${ssh_cmd[@]}" "$host" "cd '$remote' && python3 -B install.py $*"

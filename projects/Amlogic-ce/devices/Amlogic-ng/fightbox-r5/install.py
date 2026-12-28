@@ -33,6 +33,9 @@ def different(path, content):
         if content.suffix == ".sh" and not os.access(path, os.X_OK):
             return True
         return not filecmp.cmp(path, content, shallow=False)
+    if path.suffix == ".rmp":
+        # RetroArch reorders remap keys on exit.
+        return sorted(path.read_bytes().splitlines()) != sorted(content.splitlines())
     return path.read_bytes() != content
 
 
