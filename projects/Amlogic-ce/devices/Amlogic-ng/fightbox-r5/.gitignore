@@ -1,0 +1,11 @@
+__pycache__/
+*.zip
+*.so
+*.nv
+*.srm
+*.state*
+/hd/package/
+/hd/art/
+/hd/obj/
+/hd/upstream/
+/hd/saves/

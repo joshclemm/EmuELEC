@@ -1,0 +1,9 @@
+<inputConfig type="joystick" deviceName="LLC Arduino Leonardo" deviceGUID="0300cb9d412300003680000001010000">
+  <input name="b" type="button" id="0" value="1" />
+  <input name="a" type="button" id="1" value="1" />
+  <input name="start" type="button" id="2" value="1" />
+  <input name="select" type="button" id="3" value="1" />
+  <input name="left" type="button" id="8" value="1" />
+  <input name="right" type="button" id="9" value="1" />
+  <input name="hotkeyenable" type="button" id="3" value="1" />
+</inputConfig>
